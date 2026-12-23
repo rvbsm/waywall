@@ -142,6 +142,18 @@ image_buffer_new(struct server *server, const char *path) {
     return bg_buffer_create(server, data, png.width, png.height);
 }
 
+static uint32_t
+current_time() {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (uint32_t)((uint64_t)now.tv_sec * 1000 + (uint64_t)now.tv_nsec / 1000000);
+}
+
+static int32_t
+lerp(int32_t a, int32_t b, float f) {
+    return (int32_t)(a + f * (int32_t)(b - a));
+}
+
 static void
 layout_centered(struct server_view *view) {
     ww_assert(view->subsurface);
@@ -154,6 +166,25 @@ layout_centered(struct server_view *view) {
 
     int32_t logical_w = (int32_t)(buf_w * scale_x);
     int32_t logical_h = (int32_t)(buf_h * scale_y);
+
+    if (view->current.transition.start_ms > 0) {
+        uint32_t delta_ms = current_time() - view->current.transition.start_ms;
+        float f = (float)delta_ms / view->ui->config->transition_duration_ms;
+        if (f < 1.0) {
+            logical_w = lerp(view->current.transition.from_width, logical_w, f);
+            logical_h = lerp(view->current.transition.from_height, logical_h, f);
+
+        } else {
+            view->current.transition.start_ms = 0;
+            view->current.transition.from_width = 0;
+            view->current.transition.from_height = 0;
+        }
+
+        // this is just to prevent jumping between resolutions like crazy
+        view->current.transition.width = logical_w;
+        view->current.transition.height = logical_h;
+    }
+
     logical_w = logical_w >= 1 ? logical_w : 1;
     logical_h = logical_h >= 1 ? logical_h : 1;
 
@@ -170,8 +201,8 @@ layout_centered(struct server_view *view) {
         int32_t crop_logical_h = (y >= 0) ? logical_h : view->ui->height;
         int32_t crop_buf_w = (int32_t)(crop_logical_w / scale_x);
         int32_t crop_buf_h = (int32_t)(crop_logical_h / scale_y);
-        crop_buf_w = crop_buf_w >= 1 ? crop_buf_w : 1;
-        crop_buf_h = crop_buf_h >= 1 ? crop_buf_h : 1;
+        crop_buf_w = crop_buf_w > buf_w ? buf_w : crop_buf_w >= 1 ? crop_buf_w : 1;
+        crop_buf_h = crop_buf_h > buf_h ? buf_h : crop_buf_h >= 1 ? crop_buf_h : 1;
 
         int32_t crop_x = (buf_w / 2) - (crop_buf_w / 2);
         int32_t crop_y = (buf_h / 2) - (crop_buf_h / 2);
@@ -556,6 +587,7 @@ server_ui_config_create(struct server_ui *ui, struct config *cfg) {
     config->tearing = cfg->experimental.tearing;
     config->fullscreen_width = cfg->window.fullscreen_width;
     config->fullscreen_height = cfg->window.fullscreen_height;
+    config->transition_duration_ms = cfg->window.transition_duration;
 
     config->ninb_opacity = cfg->theme.ninb.opacity * UINT32_MAX;
 
@@ -609,6 +641,9 @@ server_view_commit(struct server_view *view) {
         size_changed = view->current.width != view->pending.width ||
                        view->current.height != view->pending.height;
 
+        view->current.transition.start_ms = current_time();
+        view->current.transition.from_width = view->current.transition.width;
+        view->current.transition.from_height = view->current.transition.height;
         view->current.width = view->pending.width;
         view->current.height = view->pending.height;
     }

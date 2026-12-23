@@ -51,6 +51,7 @@ struct server_ui_config {
 
     int32_t fullscreen_width;
     int32_t fullscreen_height;
+    int32_t transition_duration_ms;
 
     uint32_t ninb_opacity;
 };
@@ -77,6 +78,12 @@ struct server_view {
             VIEW_STATE_CENTERED = (1 << 2),
             VIEW_STATE_VISIBLE = (1 << 3),
         } present;
+
+        struct {
+            uint32_t width, height;
+            uint32_t from_width, from_height;
+            uint32_t start_ms;
+        } transition;
     } current, pending;
 
     const struct server_view_impl *impl;

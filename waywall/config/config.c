@@ -32,6 +32,7 @@ static const struct config defaults = {
         {
             .fullscreen_width = 0,
             .fullscreen_height = 0,
+            .transition_duration = 0,
         },
     .input =
         {
@@ -598,6 +599,16 @@ process_config_window(struct config *cfg) {
     if (cfg->window.fullscreen_height < 0) {
         ww_log(LOG_ERROR,
                "'window.fullscreen_height' must be a non-negative integer (0 = native resolution)");
+        return 1;
+    }
+
+    if (get_int(cfg, "transition_duration", &cfg->window.transition_duration,
+                "window.transition_duration", false) != 0) {
+        return 1;
+    }
+    if (cfg->window.transition_duration < 0) {
+        ww_log(LOG_ERROR,
+               "'window.transition_duration' must be a non-negative integer (0 = no transition)");
         return 1;
     }
 
