@@ -131,7 +131,7 @@ xdg_toplevel_icon_manager_set_icon(struct wl_client *client, struct wl_resource 
 
     if (manager->icon && manager->icon != icon) {
         ww_log(LOG_WARN, "icon has already been assigned to a toplevel. received from '%s'",
-               toplevel->app_id);
+               toplevel->title);
         return;
     }
 
