@@ -26,8 +26,8 @@ struct server_xdg_toplevel_icon {
 struct server_xdg_toplevel_icon_buffer {
     struct wl_list link;
     struct server_buffer *buffer;
-    struct wl_listener on_buffer_destroy;
     struct server_xdg_toplevel_icon *icon;
+    struct wl_listener on_buffer_destroy;
 };
 
 struct server_xdg_toplevel_icon_manager *

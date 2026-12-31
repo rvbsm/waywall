@@ -17,8 +17,8 @@ on_buffer_destroy(struct wl_listener *listener, void *data) {
 
     wl_resource_post_error(buffer->icon->resource, XDG_TOPLEVEL_ICON_V1_ERROR_NO_BUFFER,
                            "icon buffer destroyed before the icon");
-
     wl_list_remove(&buffer->on_buffer_destroy.link);
+    buffer->icon = nullptr;
 }
 
 static void
@@ -26,7 +26,10 @@ xdg_toplevel_icon_resource_destroy(struct wl_resource *resource) {
     struct server_xdg_toplevel_icon *icon = wl_resource_get_user_data(resource);
     struct server_xdg_toplevel_icon_buffer *buffer, *tmp;
     wl_list_for_each_safe (buffer, tmp, &icon->buffers, link) {
-        wl_list_remove(&buffer->on_buffer_destroy.link);
+        if (buffer->icon) {
+            wl_list_remove(&buffer->on_buffer_destroy.link);
+        }
+
         wl_list_remove(&buffer->link);
 
         server_buffer_unref(buffer->buffer);
@@ -82,6 +85,7 @@ xdg_toplevel_icon_add_buffer(struct wl_client *client, struct wl_resource *resou
     icon_buffer->on_buffer_destroy.notify = on_buffer_destroy;
     wl_signal_add(&buffer->events.resource_destroy, &icon_buffer->on_buffer_destroy);
     wl_list_insert(&icon->buffers, &icon_buffer->link);
+    icon_buffer->icon = icon;
 
     xdg_toplevel_icon_v1_add_buffer(icon->remote, buffer->remote, scale);
 }
