@@ -14,6 +14,7 @@
 #include "server/wp_relative_pointer.h"
 #include "server/xdg_decoration.h"
 #include "server/xdg_shell.h"
+#include "server/xdg_toplevel_icon.h"
 #include "server/xserver.h"
 #include "server/xwayland.h"
 #include "server/xwayland_shell.h"
@@ -233,6 +234,13 @@ server_create(struct config *cfg) {
     if (server->backend->linux_drm_syncobj_manager) {
         server->drm_syncobj = server_drm_syncobj_manager_create(server);
         if (!server->drm_syncobj) {
+            goto fail_globals;
+        }
+    }
+
+    if (server->backend->xdg_toplevel_icon_manager) {
+        server->xdg_toplevel_icon = server_xdg_toplevel_icon_manager_create(server);
+        if (!server->xdg_toplevel_icon) {
             goto fail_globals;
         }
     }

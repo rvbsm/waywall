@@ -12,6 +12,7 @@
 #include "viewporter-client-protocol.h"
 #include "xdg-decoration-unstable-v1-client-protocol.h"
 #include "xdg-shell-client-protocol.h"
+#include "xdg-toplevel-icon-v1-client-protocol.h"
 #include <stdlib.h>
 #include <string.h>
 #include <wayland-client-core.h>
@@ -45,6 +46,7 @@ static constexpr int USE_TEARING_CONTROL_VERSION = 1;
 static constexpr int USE_VIEWPORTER_VERSION = 1;
 static constexpr int USE_XDG_DECORATION_VERSION = 1;
 static constexpr int USE_XDG_WM_BASE_VERSION = 1;
+static constexpr int USE_XDG_TOPLEVEL_ICON_MANAGER_VERSION = 1;
 
 struct seat_name {
     struct wl_list link; // server_backend.seat.names
@@ -302,6 +304,18 @@ on_registry_global(void *data, struct wl_registry *wl, uint32_t name, const char
         check_alloc(backend->xdg_wm_base);
 
         xdg_wm_base_add_listener(backend->xdg_wm_base, &xdg_wm_base_listener, backend);
+    } else if (strcmp(iface, xdg_toplevel_icon_manager_v1_interface.name) == 0) {
+        if (version < USE_XDG_TOPLEVEL_ICON_MANAGER_VERSION) {
+            ww_log(LOG_WARN,
+                   "host compositor provides outdated xdg_toplevel_icon_manager (%d < %d)", version,
+                   USE_XDG_WM_BASE_VERSION);
+            return;
+        }
+
+        backend->xdg_toplevel_icon_manager =
+            wl_registry_bind(wl, name, &xdg_toplevel_icon_manager_v1_interface,
+                             USE_XDG_TOPLEVEL_ICON_MANAGER_VERSION);
+        check_alloc(backend->xdg_toplevel_icon_manager);
     }
 }
 
@@ -386,6 +400,9 @@ server_backend_create() {
     if (!backend->xdg_decoration_manager) {
         ww_log(LOG_WARN, "host compositor does not provide zxdg_decoration_manager");
     }
+    if (!backend->xdg_toplevel_icon_manager) {
+        ww_log(LOG_INFO, "host compositor does not provide xdg_toplevel_icon_manager");
+    }
 
     return backend;
 
@@ -449,6 +466,9 @@ server_backend_destroy(struct server_backend *backend) {
     }
     if (backend->xdg_decoration_manager) {
         zxdg_decoration_manager_v1_destroy(backend->xdg_decoration_manager);
+    }
+    if (backend->xdg_toplevel_icon_manager) {
+        xdg_toplevel_icon_manager_v1_destroy(backend->xdg_toplevel_icon_manager);
     }
 
     wl_registry_destroy(backend->registry);

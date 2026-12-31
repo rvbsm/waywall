@@ -26,6 +26,7 @@ struct server {
     struct server_seat *seat;
     struct server_shm *shm;
     struct server_xdg_decoration_manager *xdg_decoration;
+    struct server_xdg_toplevel_icon_manager *xdg_toplevel_icon;
     struct server_xdg_wm_base *xdg_shell;
 
     struct server_xwayland_shell *xwayland_shell;

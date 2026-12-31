@@ -24,6 +24,7 @@ waywall_src = files(
   'server/wp_relative_pointer.c',
   'server/xdg_decoration.c',
   'server/xdg_shell.c',
+  'server/xdg_toplevel_icon.c',
   'server/xserver.c',
   'server/xwayland.c',
   'server/xwayland_shell.c',
