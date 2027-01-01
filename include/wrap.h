@@ -20,6 +20,7 @@ struct wrap {
     bool is_fullscreen;
     bool allow_mc_x11;
 
+    pid_t view_pending_pid;
     struct server_view *view;
     struct instance *instance;
     struct {

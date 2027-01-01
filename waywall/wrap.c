@@ -364,6 +364,16 @@ on_view_create(struct wl_listener *listener, void *data) {
     struct wrap *wrap = wl_container_of(listener, wrap, on_view_create);
     struct server_view *view = data;
 
+    if (wrap->view_pending_pid != -1) {
+        pid_t pid = server_view_get_pid(view);
+        if (wrap->view_pending_pid != pid) {
+            floating_view_create(wrap, view);
+            return;
+        }
+
+        wrap->view_pending_pid = -1;
+    }
+
     if (wrap->view) {
         floating_view_create(wrap, view);
         return;
@@ -477,6 +487,8 @@ on_view_destroy(struct wl_listener *listener, void *data) {
         return;
     }
 
+    ww_log(LOG_WARN, "main view was destroyed. waiting for reattachment");
+
     if (wrap->instance) {
         if (wrap->instance->state_wd != -1) {
             inotify_unsubscribe(wrap->inotify, wrap->instance->state_wd);
@@ -493,7 +505,16 @@ on_view_destroy(struct wl_listener *listener, void *data) {
 
     wrap->view = nullptr;
     server_ui_hide(wrap->server->ui);
-    server_shutdown(wrap->server);
+
+    // HACK: clean old OpenGL capture surface so it can be re-attached later
+    if (wrap->gl->capture.surface) {
+        wl_list_remove(&wrap->gl->on_surface_commit.link);
+        wl_list_remove(&wrap->gl->on_surface_destroy.link);
+        wrap->gl->capture.surface = nullptr;
+    }
+    // TODO: buffers as well?
+
+    wrap->view_pending_pid = server_view_get_pid(view);
 }
 
 static bool
